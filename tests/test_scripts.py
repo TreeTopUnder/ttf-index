@@ -169,7 +169,7 @@ class SchemaTests(unittest.TestCase):
     def test_nextflow_config_manifest_and_test_profile(self) -> None:
         config = (ROOT / "nextflow.config").read_text()
         self.assertIn("name            = 'ttf-index'", config)
-        self.assertIn("version         = '0.1.2'", config)
+        self.assertIn("version         = '0.1.3'", config)
         self.assertIn("https://github.com/TreeTopUnder/ttf-index", config)
         self.assertNotIn("nf-schema", config)
         self.assertNotIn("nf-validation", config)
@@ -183,9 +183,11 @@ class SchemaTests(unittest.TestCase):
         self.assertNotIn("paramsSummaryLog", main_nf)
         self.assertNotIn("paramsHelp", main_nf)
         self.assertIn("splitCsv(header: true)", main_nf)
+        self.assertIn("fromPath(params.input, checkIfExists: true)", main_nf)
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
         self.assertIn("validation[[:space:]]*\\{", ci)
         self.assertIn("nf-(schema|validation)", ci)
+        self.assertIn("check_s3_input_scheme.nf", ci)
         self.assertIn("NXF_SYNTAX_PARSER=v2", ci)
         self.assertIn("nextflow config -flat", ci)
         self.assertIn("max_cpus              = 16", config)
@@ -207,6 +209,23 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("withName: 'TTF_INDEX:BWA_INDEX'", test_config)
         self.assertIn("max_cpus            = 2", test_config)
         self.assertIn("max_memory          = '4.GB'", test_config)
+
+    def test_s3_input_is_not_rewritten_to_local_path(self) -> None:
+        main = (ROOT / "main.nf").read_text()
+        workflow = main.split("workflow {", 1)[1]
+        input_branch = workflow.split("hasValue(params.fasta)", 1)[0]
+        self.assertIn("fromPath(params.input, checkIfExists: true)", input_branch)
+        self.assertIn("splitCsv(header: true)", input_branch)
+        self.assertNotIn("inputSheet = file(params.input)", input_branch)
+        self.assertNotIn("fromPath(inputSheet.toString()", input_branch)
+        self.assertIn("writeShortcutSamplesheet(params.id, params.fasta)", workflow)
+        self.assertIn("Provide --input samplesheet CSV or both --fasta and --id", workflow)
+        check = (ROOT / "tests" / "check_s3_input_scheme.nf").read_text()
+        self.assertIn("s3://codonyat/results/team/job/_input/samplesheet.csv", check)
+        self.assertIn("fromPath(params.input, checkIfExists: true)", check)
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+        self.assertIn("check_s3_input_scheme.nf", ci)
+        self.assertIn("s3:// --input must not be rewritten to a local path", ci)
 
     def test_modules_handle_bt2_and_bt2l(self) -> None:
         bowtie2 = (ROOT / "modules" / "nf-core" / "bowtie2" / "build" / "main.nf").read_text()

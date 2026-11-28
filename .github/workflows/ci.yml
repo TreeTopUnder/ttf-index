@@ -79,6 +79,14 @@ jobs:
           done
       - name: Nextflow lint (v1 parser)
         run: NXF_SYNTAX_PARSER=v1 nextflow lint .
+      - name: s3:// --input must not be rewritten to a local path
+        run: |
+          set -euo pipefail
+          # Production Nextflow 26.04.6: file('s3://...').toString() drops the scheme.
+          # Assert main.nf passes params.input to fromPath (no live S3 read).
+          NXF_SYNTAX_PARSER=v1 nextflow run tests/check_s3_input_scheme.nf \
+            --outdir results_s3_scheme \
+            --main_nf "$PWD/main.nf"
 
   stub-run:
     name: Nextflow stub-run

@@ -4,7 +4,7 @@ Lean Bowtie2 and BWA reference indexing — a Nextflow DSL2 pipeline for TreeTop
 
 **Research use only. Not for clinical or diagnostic use.**
 
-Version `0.1.2` builds Bowtie2 and/or BWA indexes for reference genomes and gene catalogues. TreeTopFlow writes a managed `--input` samplesheet and `--outdir`. A later admin step promotes published outputs to `s3://codonyat/refdb/`.
+Version `0.1.3` builds Bowtie2 and/or BWA indexes for reference genomes and gene catalogues. TreeTopFlow writes a managed `--input` samplesheet and `--outdir`. A later admin step promotes published outputs to `s3://codonyat/refdb/`.
 
 The first production target is the IGC human gut gene catalogue (~9.9 million sequences, 7.44 Gb, Bowtie2 only). `bowtie2-build` auto-selects the large index (`*.bt2l`) when the reference is >4 Gb.
 

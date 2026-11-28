@@ -114,19 +114,22 @@ workflow {
         error "Parameter --bwa_algorithm must be one of: bwtsw, is"
     }
 
-    def inputSheet = null
+    // Pass the --input URI string to fromPath so an s3 scheme is not dropped
+    // (Nextflow 26.04.6 without Fusion rewrites a Path toString to a local path).
     if (hasValue(params.input)) {
-        inputSheet = file(params.input)
+        ch_input = Channel
+            .fromPath(params.input, checkIfExists: true)
+            .splitCsv(header: true)
+            .map { row -> createFastaChannel(row) }
     } else if (hasValue(params.fasta) && hasValue(params.id)) {
-        inputSheet = writeShortcutSamplesheet(params.id, params.fasta)
+        def inputSheet = writeShortcutSamplesheet(params.id, params.fasta)
+        ch_input = Channel
+            .fromPath(inputSheet.toString(), checkIfExists: true)
+            .splitCsv(header: true)
+            .map { row -> createFastaChannel(row) }
     } else {
         error "Provide --input samplesheet CSV or both --fasta and --id"
     }
-
-    ch_input = Channel
-        .fromPath(inputSheet.toString(), checkIfExists: true)
-        .splitCsv(header: true)
-        .map { row -> createFastaChannel(row) }
 
     TTF_INDEX(
         ch_input,
