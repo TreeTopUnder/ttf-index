@@ -169,11 +169,13 @@ class SchemaTests(unittest.TestCase):
     def test_nextflow_config_manifest_and_test_profile(self) -> None:
         config = (ROOT / "nextflow.config").read_text()
         self.assertIn("name            = 'ttf-index'", config)
-        self.assertIn("version         = '0.1.0'", config)
+        self.assertIn("version         = '0.1.1'", config)
         self.assertIn("https://github.com/TreeTopUnder/ttf-index", config)
         self.assertIn("nf-schema@", config)
-        self.assertIn("max_cpus              = 8", config)
-        self.assertIn("max_memory            = '32.GB'", config)
+        self.assertIn("max_cpus              = 16", config)
+        self.assertIn("max_memory            = '64.GB'", config)
+        self.assertIn("max_time              = '24.h'", config)
+        self.assertIn("resourceLimits", config)
         self.assertIn("process.beforeScript = ''", config)
         test_config = (ROOT / "conf" / "test.config").read_text()
         self.assertIn("tests/fixtures/samplesheet.csv", test_config)
@@ -182,6 +184,10 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("workflow.stubRun", test_config)
         process_block = test_config.split("process {", 1)[1]
         self.assertNotIn("docker.enabled", process_block)
+        self.assertIn("withName: 'BOWTIE2_BUILD|.*:BOWTIE2_BUILD'", test_config)
+        self.assertIn("withName: 'BWA_INDEX|.*:BWA_INDEX'", test_config)
+        self.assertIn("max_cpus            = 2", test_config)
+        self.assertIn("max_memory          = '4.GB'", test_config)
 
     def test_modules_handle_bt2_and_bt2l(self) -> None:
         bowtie2 = (ROOT / "modules" / "nf-core" / "bowtie2" / "build" / "main.nf").read_text()
@@ -205,6 +211,13 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("cpus   = 8", high)
         self.assertIn("32.GB", high)
         self.assertIn("12.h", high)
+        self.assertIn("withName: 'BOWTIE2_BUILD|.*:BOWTIE2_BUILD'", base)
+        self.assertIn("withName: 'BWA_INDEX|.*:BWA_INDEX'", base)
+        self.assertIn("cpus   = 16", base)
+        self.assertIn("64.GB", base)
+        self.assertIn("24.h", base)
+        self.assertIn("task.memory", modules_config)
+        self.assertIn("task.memory.toGiga()", modules_config)
 
 
 if __name__ == "__main__":

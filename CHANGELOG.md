@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.1 - 2026-11-28
+
+Raise `BOWTIE2_BUILD` and `BWA_INDEX` to 16 vCPU / 64 GB / 24 h (`withName` selectors, including `*:BOWTIE2_BUILD` and `*:BWA_INDEX`) so TreeTopFlow can route them to the large queue. Other processes remain `process_high` (8 / 32 GB / 12 h) or lower. `process.resourceLimits` (`--max_cpus` / `--max_memory` / `--max_time`) still scale requests; the test profile caps index builds at 2 vCPU / 4 GB / 1 h. BWA `-b` remains derived from `task.memory`.
+
 ## 0.1.0 - 2026-11-28
 
 Initial TreeTopFlow admin pipeline: decompress reference FASTA, `samtools faidx`, Bowtie2 and/or BWA indexes, per-sample `md5sums.txt` and `manifest.json`, and `pipeline_info/` (software versions, Nextflow trace, timeline, report).
