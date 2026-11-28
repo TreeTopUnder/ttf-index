@@ -174,10 +174,14 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("nf-schema@", config)
         self.assertIn("max_cpus              = 8", config)
         self.assertIn("max_memory            = '32.GB'", config)
+        self.assertIn("process.beforeScript = ''", config)
         test_config = (ROOT / "conf" / "test.config").read_text()
         self.assertIn("tests/fixtures/samplesheet.csv", test_config)
         self.assertIn("bwa_algorithm       = 'is'", test_config)
         self.assertNotIn("s3://codonyat", test_config)
+        self.assertIn("workflow.stubRun", test_config)
+        process_block = test_config.split("process {", 1)[1]
+        self.assertNotIn("docker.enabled", process_block)
 
     def test_modules_handle_bt2_and_bt2l(self) -> None:
         bowtie2 = (ROOT / "modules" / "nf-core" / "bowtie2" / "build" / "main.nf").read_text()
@@ -187,6 +191,8 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("label 'process_high'", bowtie2)
         bwa = (ROOT / "modules" / "nf-core" / "bwa" / "index" / "main.nf").read_text()
         self.assertIn("label 'process_high'", bwa)
+        self.assertIn("biocontainers/bwa:0.7.18--he4a0461_1", bwa)
+        self.assertNotIn("he4a10cd", bwa)
         modules_config = (ROOT / "conf" / "modules.config").read_text()
         self.assertIn("params.bowtie2_large_index", modules_config)
         self.assertIn("-a ${params.bwa_algorithm}", modules_config)

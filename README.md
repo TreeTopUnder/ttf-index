@@ -119,7 +119,7 @@ Helper-script tests:
 python tests/test_scripts.py
 ```
 
-If Docker is available, a real run:
+If Docker is available, a real run (CI also runs this on GitHub Actions, plus `--bowtie2_large_index true` to load `*.bt2l`):
 
 ```bash
 nextflow run . -profile test,docker --outdir results_docker

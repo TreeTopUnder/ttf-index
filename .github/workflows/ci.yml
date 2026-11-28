@@ -15,6 +15,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "24.10.4"
       - name: Install test dependencies
         run: pip install jsonschema nf-core
       - name: Run helper-script tests
@@ -98,3 +101,92 @@ jobs:
           test -f results_shortcut/tiny/manifest.json
           test -f results_shortcut/pipeline_info/input_samplesheet.csv
           grep -q 'tiny,tests/data/tiny.fa.gz' results_shortcut/pipeline_info/input_samplesheet.csv
+
+  docker:
+    name: Docker test run
+    runs-on: ubuntu-latest
+    env:
+      BT2_IMG: quay.io/biocontainers/bowtie2:2.5.4--he96a11b_5
+      BWA_IMG: quay.io/biocontainers/bwa:0.7.18--he4a0461_1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "24.10.4"
+      - name: Real run default aligners
+        run: NXF_SYNTAX_PARSER=v1 nextflow run . -profile test,docker --outdir results_docker
+      - name: Confirm published index files
+        run: |
+          test -f results_docker/pipeline_info/software_versions.yml
+          test -f results_docker/pipeline_info/execution_trace.txt
+          test -f results_docker/pipeline_info/execution_timeline.html
+          test -f results_docker/pipeline_info/execution_report.html
+          test -f results_docker/tiny/fasta/tiny.fa
+          test -f results_docker/tiny/fasta/tiny.fa.fai
+          test -f results_docker/tiny/bowtie2/tiny.1.bt2
+          test -f results_docker/tiny/bowtie2/tiny.2.bt2
+          test -f results_docker/tiny/bowtie2/tiny.3.bt2
+          test -f results_docker/tiny/bowtie2/tiny.4.bt2
+          test -f results_docker/tiny/bowtie2/tiny.rev.1.bt2
+          test -f results_docker/tiny/bowtie2/tiny.rev.2.bt2
+          test ! -e results_docker/tiny/bowtie2/tiny.1.bt2l
+          test -f results_docker/tiny/bwa/tiny.amb
+          test -f results_docker/tiny/bwa/tiny.ann
+          test -f results_docker/tiny/bwa/tiny.bwt
+          test -f results_docker/tiny/bwa/tiny.pac
+          test -f results_docker/tiny/bwa/tiny.sa
+          test -f results_docker/tiny/md5sums.txt
+          test -f results_docker/tiny/manifest.json
+          grep -q 'bowtie2/tiny.1.bt2' results_docker/tiny/md5sums.txt
+          grep -q 'bwa/tiny.bwt' results_docker/tiny/md5sums.txt
+          grep -q '"bowtie2_index_type": "small"' results_docker/tiny/manifest.json
+      - name: bowtie2-inspect small index
+        run: |
+          set -euo pipefail
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
+            "$BT2_IMG" bowtie2-inspect -s results_docker/tiny/bowtie2/tiny \
+            | tee inspect_small.txt
+          test -s inspect_small.txt
+      - name: bwa mem maps a short read
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
+            "$BWA_IMG" bwa mem results_docker/tiny/bwa/tiny tests/data/tiny_read.fq \
+            > mapped.sam
+          python3 - <<'PY'
+          from pathlib import Path
+          mapped = False
+          for line in Path("mapped.sam").read_text().splitlines():
+              if line.startswith("@"):
+                  continue
+              cols = line.split("\t")
+              if len(cols) < 2:
+                  continue
+              if (int(cols[1]) & 4) == 0:
+                  mapped = True
+                  break
+          if not mapped:
+              raise SystemExit("bwa mem exited 0 but the short read was unmapped")
+          PY
+      - name: Real run forced large Bowtie2 index
+        run: NXF_SYNTAX_PARSER=v1 nextflow run . -profile test,docker --aligners bowtie2 --bowtie2_large_index true --outdir results_docker_large
+      - name: Confirm and inspect .bt2l
+        run: |
+          set -euo pipefail
+          test -f results_docker_large/tiny/bowtie2/tiny.1.bt2l
+          test -f results_docker_large/tiny/bowtie2/tiny.2.bt2l
+          test -f results_docker_large/tiny/bowtie2/tiny.3.bt2l
+          test -f results_docker_large/tiny/bowtie2/tiny.4.bt2l
+          test -f results_docker_large/tiny/bowtie2/tiny.rev.1.bt2l
+          test -f results_docker_large/tiny/bowtie2/tiny.rev.2.bt2l
+          test ! -e results_docker_large/tiny/bowtie2/tiny.1.bt2
+          grep -q 'bowtie2/tiny.1.bt2l' results_docker_large/tiny/md5sums.txt
+          grep -q '"bowtie2_index_type": "large"' results_docker_large/tiny/manifest.json
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
+            "$BT2_IMG" bowtie2-inspect -s results_docker_large/tiny/bowtie2/tiny \
+            | tee inspect_large.txt
+          test -s inspect_large.txt
+      - name: Dump Nextflow log on failure
+        if: failure()
+        run: |
+          ls -la .nextflow.log results_docker results_docker_large 2>/dev/null || true
+          if [ -f .nextflow.log ]; then cat .nextflow.log; fi

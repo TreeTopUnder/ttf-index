@@ -10,3 +10,4 @@ Initial TreeTopFlow admin pipeline: decompress reference FASTA, `samtools faidx`
 - `--aligners` comma list from `{bowtie2,bwa}` (default both).
 - Bowtie2 large-index (`*.bt2l`) is auto-selected by `bowtie2-build` for references >4 Gb; `--bowtie2_large_index` forces it for tests.
 - BWA index uses `-a bwtsw` in production (test profile uses `-a is` on the tiny fixture).
+- CI: helper-script tests and nf-core schema lint (Nextflow on PATH), stub-run, and a real `-profile test,docker` job that inspects Bowtie2 (including `--bowtie2_large_index` / `*.bt2l`) and maps a short read with `bwa mem`.
