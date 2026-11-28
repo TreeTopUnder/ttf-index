@@ -4,7 +4,7 @@ Lean Bowtie2 and BWA reference indexing — a Nextflow DSL2 pipeline for TreeTop
 
 **Research use only. Not for clinical or diagnostic use.**
 
-Version `0.1.1` builds Bowtie2 and/or BWA indexes for reference genomes and gene catalogues. TreeTopFlow writes a managed `--input` samplesheet and `--outdir`. A later admin step promotes published outputs to `s3://codonyat/refdb/`.
+Version `0.1.2` builds Bowtie2 and/or BWA indexes for reference genomes and gene catalogues. TreeTopFlow writes a managed `--input` samplesheet and `--outdir`. A later admin step promotes published outputs to `s3://codonyat/refdb/`.
 
 The first production target is the IGC human gut gene catalogue (~9.9 million sequences, 7.44 Gb, Bowtie2 only). `bowtie2-build` auto-selects the large index (`*.bt2l`) when the reference is >4 Gb.
 
@@ -60,11 +60,11 @@ outdir/
 
 ## Resources
 
-`BOWTIE2_BUILD` and `BWA_INDEX` (including fully-qualified `*:BOWTIE2_BUILD` / `*:BWA_INDEX` names) request **16 vCPU / 64 GB / 24 h**. TreeTopFlow routes those two processes to a large queue. Everything else stays at `process_high` (**8 vCPU / 32 GB / 12 h**) or lower. Requests are scaled by `process.resourceLimits` (`--max_cpus` / `--max_memory` / `--max_time`); the test profile caps at 2 vCPU / 4 GB / 1 h.
+`BOWTIE2_BUILD` and `BWA_INDEX` (`label 'process_index'`, plus `withName` for both the short name and `TTF_INDEX:BOWTIE2_BUILD` / `TTF_INDEX:BWA_INDEX`) request **16 vCPU / 64 GB / 24 h**. TreeTopFlow routes those two processes to a large queue. Everything else stays at `process_high` (**8 vCPU / 32 GB / 12 h**) or lower. Requests are scaled by `process.resourceLimits` (`--max_cpus` / `--max_memory` / `--max_time`); the test profile caps at 2 vCPU / 4 GB / 1 h.
 
 | Process | Selector | CPUs | Memory | Time |
 |---|---|---|---|---|
-| `BOWTIE2_BUILD`, `BWA_INDEX` | `withName` | 16 | 64 GB | 24 h |
+| `BOWTIE2_BUILD`, `BWA_INDEX` | `process_index` + `withName` | 16 | 64 GB | 24 h |
 | Other `process_high` | `withLabel: process_high` | 8 | 32 GB | 12 h |
 | gunzip, faidx, staging, manifest | `withLabel: process_low` | 2 | 4 GB | 4 h |
 

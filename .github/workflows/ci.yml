@@ -32,7 +32,51 @@ jobs:
       - uses: actions/checkout@v4
       - uses: nf-core/setup-nextflow@v2
         with:
-          version: "25.10.3"
+          version: "26.04.6"
+      - name: Reject nf-schema validation config
+        run: |
+          set -euo pipefail
+          if grep -nE 'validation[[:space:]]*\{' nextflow.config; then
+            echo "nextflow.config must not contain a validation { } block (TreeTopFlow production Nextflow does not load nf-schema)."
+            exit 1
+          fi
+          if grep -nE "id[[:space:]]+'nf-(schema|validation)" nextflow.config; then
+            echo "nextflow.config must not declare an nf-schema or nf-validation plugin."
+            exit 1
+          fi
+      - name: Parse nextflow.config (strict parser when available)
+        run: |
+          set -euo pipefail
+          # Production Nextflow treats unknown-scope keys (e.g. failUnrecognisedParams)
+          # as missing variables under the v2 parser; v1 only warns.
+          if NXF_SYNTAX_PARSER=v2 nextflow config > nf-config.txt 2> nf-config.err; then
+            echo "Parsed nextflow.config with NXF_SYNTAX_PARSER=v2"
+            NXF_SYNTAX_PARSER=v2 nextflow config -flat > nf-config.flat
+          elif grep -qiE 'unknown syntax parser|unrecognized.*parser|invalid.*NXF_SYNTAX_PARSER|not a valid' nf-config.err; then
+            echo "v2 parser not available; falling back to nextflow config -flat"
+            cat nf-config.err
+            nextflow config > nf-config.txt
+            nextflow config -flat > nf-config.flat
+          else
+            echo "nextflow config failed:"
+            cat nf-config.err
+            exit 1
+          fi
+          test -s nf-config.flat
+          test -s nf-config.txt
+          for sel in \
+            "withName:BOWTIE2_BUILD {" \
+            "withName:'TTF_INDEX:BOWTIE2_BUILD' {" \
+            "withName:BWA_INDEX {" \
+            "withName:'TTF_INDEX:BWA_INDEX' {" \
+            "withLabel:process_index {"; do
+            awk -v sel="$sel" '
+              index($0, sel) {grab=1}
+              grab && /cpus =/ { cpus=$3; found=1 }
+              grab && /^   }/ { exit (found && cpus+0==16) ? 0 : 1 }
+              END { if (!found) exit 1 }
+            ' nf-config.txt
+          done
       - name: Nextflow lint (v1 parser)
         run: NXF_SYNTAX_PARSER=v1 nextflow lint .
 
