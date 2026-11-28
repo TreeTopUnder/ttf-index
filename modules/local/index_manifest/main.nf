@@ -4,8 +4,8 @@ process INDEX_MANIFEST {
 
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container
-        ? 'https://depot.galaxyproject.org/singularity/python:3.11'
-        : 'docker.io/library/python:3.11-slim'}"
+        ? 'https://depot.galaxyproject.org/singularity/python:3.9--1'
+        : 'biocontainers/python:3.9--1'}"
 
     input:
     tuple val(meta), path(fasta), path(fai), path(bowtie2_index), path(bwa_index)
