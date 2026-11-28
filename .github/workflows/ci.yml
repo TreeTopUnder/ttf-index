@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  scripts:
+    name: Script unit tests and schema validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        run: pip install jsonschema nf-core
+      - name: Run helper-script tests
+        run: python tests/test_scripts.py
+      - name: Lint nextflow schema
+        run: nf-core pipelines schema lint
+
+  lint:
+    name: Nextflow lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "25.10.3"
+      - name: Nextflow lint (v1 parser)
+        run: NXF_SYNTAX_PARSER=v1 nextflow lint .
+
+  stub-run:
+    name: Nextflow stub-run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "24.10.4"
+      - name: AWS Batch config must not require aws_queue and must disable docker
+        run: |
+          nextflow config -profile awsbatch > awsbatch.cfg
+          grep -A2 '^docker {' awsbatch.cfg | grep -q 'enabled = false'
+          ! grep -q "process.queue" awsbatch.cfg
+          ! grep -q "aws_queue is required" awsbatch.cfg
+          ! grep -q "Missing required parameter --aws_queue" awsbatch.cfg
+      - name: Stub-run default aligners
+        run: NXF_SYNTAX_PARSER=v1 nextflow run . -profile test -stub-run --outdir results_both
+      - name: Stub-run Bowtie2 only
+        run: NXF_SYNTAX_PARSER=v1 nextflow run . -profile test -stub-run --aligners bowtie2 --outdir results_bt2
+      - name: Stub-run BWA only
+        run: NXF_SYNTAX_PARSER=v1 nextflow run . -profile test -stub-run --aligners bwa --outdir results_bwa
+      - name: Stub-run forced large Bowtie2 index
+        run: NXF_SYNTAX_PARSER=v1 nextflow run . -profile test -stub-run --aligners bowtie2 --bowtie2_large_index true --outdir results_large
+      - name: Stub-run --fasta/--id shortcut
+        run: NXF_SYNTAX_PARSER=v1 nextflow run . -profile test -stub-run --input false --fasta tests/data/tiny.fa.gz --id tiny --outdir results_shortcut
+      - name: Confirm expected stub outputs
+        run: |
+          test -f results_both/pipeline_info/software_versions.yml
+          test -f results_both/pipeline_info/execution_trace.txt
+          test -f results_both/pipeline_info/execution_timeline.html
+          test -f results_both/pipeline_info/execution_report.html
+          test -f results_both/tiny/fasta/tiny.fa
+          test -f results_both/tiny/fasta/tiny.fa.fai
+          test -f results_both/tiny/bowtie2/tiny.1.bt2
+          test -f results_both/tiny/bowtie2/tiny.2.bt2
+          test -f results_both/tiny/bowtie2/tiny.3.bt2
+          test -f results_both/tiny/bowtie2/tiny.4.bt2
+          test -f results_both/tiny/bowtie2/tiny.rev.1.bt2
+          test -f results_both/tiny/bowtie2/tiny.rev.2.bt2
+          test ! -e results_both/tiny/bowtie2/tiny.1.bt2l
+          test -f results_both/tiny/bwa/tiny.amb
+          test -f results_both/tiny/bwa/tiny.ann
+          test -f results_both/tiny/bwa/tiny.bwt
+          test -f results_both/tiny/bwa/tiny.pac
+          test -f results_both/tiny/bwa/tiny.sa
+          test -f results_both/tiny/md5sums.txt
+          test -f results_both/tiny/manifest.json
+          grep -q 'bowtie2/tiny.1.bt2' results_both/tiny/md5sums.txt
+          grep -q 'bwa/tiny.bwt' results_both/tiny/md5sums.txt
+          grep -q '"bowtie2_index_type": "small"' results_both/tiny/manifest.json
+          test -f results_bt2/tiny/bowtie2/tiny.1.bt2
+          test ! -e results_bt2/tiny/bwa/tiny.amb
+          grep -q 'bowtie2/tiny.1.bt2' results_bt2/tiny/md5sums.txt
+          ! grep -q 'bwa/' results_bt2/tiny/md5sums.txt
+          test -f results_bwa/tiny/bwa/tiny.amb
+          test ! -e results_bwa/tiny/bowtie2/tiny.1.bt2
+          test -f results_large/tiny/bowtie2/tiny.1.bt2l
+          test -f results_large/tiny/bowtie2/tiny.rev.1.bt2l
+          test ! -e results_large/tiny/bowtie2/tiny.1.bt2
+          grep -q 'bowtie2/tiny.1.bt2l' results_large/tiny/md5sums.txt
+          grep -q '"bowtie2_index_type": "large"' results_large/tiny/manifest.json
+          test -f results_shortcut/tiny/fasta/tiny.fa
+          test -f results_shortcut/tiny/manifest.json
+          test -f results_shortcut/pipeline_info/input_samplesheet.csv
+          grep -q 'tiny,tests/data/tiny.fa.gz' results_shortcut/pipeline_info/input_samplesheet.csv

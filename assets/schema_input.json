@@ -1,0 +1,24 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/TreeTopUnder/ttf-index/main/assets/schema_input.json",
+    "title": "ttf-index pipeline - params.input schema",
+    "description": "Schema for the samplesheet provided with --input. TreeTopFlow writes CSV header sample,fasta. Research use only. Admin-only reference indexing.",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "sample": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,100}$",
+                "errorMessage": "Sample name must match ^[A-Za-z0-9._-]{1,100}$",
+                "meta": ["id"]
+            },
+            "fasta": {
+                "type": "string",
+                "pattern": "^(s3://|https?://)\\S+\\.(fa|fasta|fna)(\\.gz)?$|^\\S+\\.(fa|fasta|fna)(\\.gz)?$",
+                "errorMessage": "fasta must be an s3:// or https:// URI, or a local path, ending in .fa/.fasta/.fna with optional .gz"
+            }
+        },
+        "required": ["sample", "fasta"]
+    }
+}

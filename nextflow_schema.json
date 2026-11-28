@@ -1,0 +1,153 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/TreeTopUnder/ttf-index/main/nextflow_schema.json",
+    "title": "ttf-index pipeline parameters",
+    "description": "Bowtie2 and BWA reference indexing for TreeTopFlow (admin-only). Research use only. Not for clinical or diagnostic use.",
+    "type": "object",
+    "$defs": {
+        "input_output_options": {
+            "title": "Input/output options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "Define where the pipeline should find input data and save output files.",
+            "required": ["outdir"],
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "mimetype": "text/csv",
+                    "schema": "assets/schema_input.json",
+                    "description": "Path to comma-separated samplesheet with columns sample,fasta. TreeTopFlow writes this file. fasta is a URI string (s3:// or https://), not a Nextflow file-path param.",
+                    "help_text": "Header must be exactly sample,fasta. Multiple rows are supported; the platform sends one. Omit --input when using the local --fasta / --id shortcut.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "The output directory where results will be saved. You can use an S3 path with the awsbatch profile. The pipeline writes only under outdir.",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "fasta": {
+                    "type": "string",
+                    "default": null,
+                    "description": "Optional local shortcut: FASTA URI used with --id to build a one-row samplesheet when --input is absent.",
+                    "help_text": "Same URI rules as the samplesheet fasta column (s3://, https://, or local path; .fa/.fasta/.fna, optional .gz).",
+                    "fa_icon": "fas fa-dna"
+                },
+                "id": {
+                    "type": "string",
+                    "default": null,
+                    "pattern": "^[A-Za-z0-9._-]{1,100}$",
+                    "description": "Optional local shortcut: sample name used with --fasta when --input is absent.",
+                    "fa_icon": "fas fa-tag"
+                }
+            }
+        },
+        "index_options": {
+            "title": "Index options",
+            "type": "object",
+            "fa_icon": "fas fa-database",
+            "description": "Which aligner indexes to build.",
+            "properties": {
+                "aligners": {
+                    "type": "string",
+                    "default": "bowtie2,bwa",
+                    "description": "Comma-separated list from {bowtie2,bwa}. Default builds both.",
+                    "help_text": "Example: bowtie2,bwa or bowtie2. Values are validated at runtime. IGC (~9.9M sequences, 7.44 Gb) should use --aligners bowtie2.",
+                    "fa_icon": "fas fa-list"
+                },
+                "bowtie2_large_index": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Force bowtie2-build --large-index (*.bt2l). Default false: bowtie2-build auto-selects the large index when the reference is >4 Gb.",
+                    "help_text": "Use this to test the .bt2l publish/md5/manifest path on a small FASTA. Production IGC runs should leave this false and let bowtie2-build choose.",
+                    "fa_icon": "fas fa-expand"
+                },
+                "bwa_algorithm": {
+                    "type": "string",
+                    "default": "bwtsw",
+                    "enum": ["bwtsw", "is"],
+                    "description": "bwa index -a algorithm. Production default bwtsw (required for large genomes). The test profile uses is because the fixture FASTA is a few kb.",
+                    "fa_icon": "fas fa-cogs"
+                }
+            }
+        },
+        "generic_options": {
+            "title": "Generic options",
+            "type": "object",
+            "fa_icon": "fas fa-file-import",
+            "description": "Less common options that typically do not need to change.",
+            "properties": {
+                "help": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Display help text.",
+                    "fa_icon": "fas fa-question-circle",
+                    "hidden": true
+                },
+                "publish_dir_mode": {
+                    "type": "string",
+                    "default": "copy",
+                    "description": "Method used to save pipeline results to output directory.",
+                    "fa_icon": "fas fa-copy",
+                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "hidden": true
+                },
+                "monochrome_logs": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Do not use coloured log outputs.",
+                    "fa_icon": "fas fa-palette",
+                    "hidden": true
+                },
+                "max_cpus": {
+                    "type": "integer",
+                    "default": 8,
+                    "description": "Maximum number of CPUs that can be requested for any single job. Index builds use up to 8.",
+                    "fa_icon": "fas fa-microchip",
+                    "hidden": true
+                },
+                "max_memory": {
+                    "type": "string",
+                    "default": "32.GB",
+                    "description": "Maximum memory that can be requested for any single job. Index builds use up to 32 GB.",
+                    "fa_icon": "fas fa-memory",
+                    "hidden": true
+                },
+                "max_time": {
+                    "type": "string",
+                    "default": "12.h",
+                    "description": "Maximum time that can be requested for any single job. Index builds use up to 12 h.",
+                    "fa_icon": "far fa-clock",
+                    "hidden": true
+                },
+                "aws_queue": {
+                    "type": "string",
+                    "default": null,
+                    "description": "Optional AWS Batch queue. TreeTopFlow workers set process.queue via -c; leave unset unless running awsbatch directly.",
+                    "fa_icon": "fab fa-aws",
+                    "hidden": true
+                },
+                "aws_region": {
+                    "type": "string",
+                    "default": null,
+                    "description": "Optional AWS region override for the awsbatch profile.",
+                    "fa_icon": "fab fa-aws",
+                    "hidden": true
+                },
+                "aws_cli_path": {
+                    "type": "string",
+                    "default": null,
+                    "description": "Optional AWS CLI path for the awsbatch profile.",
+                    "fa_icon": "fab fa-aws",
+                    "hidden": true
+                }
+            }
+        }
+    },
+    "allOf": [
+        { "$ref": "#/$defs/input_output_options" },
+        { "$ref": "#/$defs/index_options" },
+        { "$ref": "#/$defs/generic_options" }
+    ]
+}
