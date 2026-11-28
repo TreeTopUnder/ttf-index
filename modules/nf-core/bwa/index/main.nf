@@ -1,6 +1,6 @@
 process BWA_INDEX {
     tag "$fasta"
-    label 'process_high'
+    label 'process_index'
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?

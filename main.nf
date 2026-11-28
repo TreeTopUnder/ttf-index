@@ -2,7 +2,6 @@
 
 nextflow.enable.dsl = 2
 
-include { samplesheetToList } from 'plugin/nf-schema'
 include { TTF_INDEX } from './workflows/index'
 
 def helpMessage() {
@@ -125,11 +124,9 @@ workflow {
     }
 
     ch_input = Channel
-        .fromList(samplesheetToList(inputSheet.toString(), "${projectDir}/assets/schema_input.json"))
-        .map { meta, fastaUri ->
-            def row = [sample: meta.id, fasta: fastaUri]
-            createFastaChannel(row)
-        }
+        .fromPath(inputSheet.toString(), checkIfExists: true)
+        .splitCsv(header: true)
+        .map { row -> createFastaChannel(row) }
 
     TTF_INDEX(
         ch_input,

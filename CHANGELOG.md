@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.2 - 2026-11-28
+
+- Remove the nf-schema plugin and `validation {}` block from `nextflow.config`. TreeTopFlow production Nextflow 26.04.6 resolved nf-schema@2.8.0 (overriding the 2.2.1 pin), warned on `validation.helpEnabled` / `validation.failUnrecognisedParams`, then failed at startup with `No such variable: failUnrecognisedParams`. Local/CI stub-runs with the v1 parser only warned. Samplesheet parsing now uses `Channel.fromPath(...).splitCsv(header: true)` with the existing Groovy checks, matching ttf-metaphlan. CI rejects `validation {}` / nf-schema plugins and parses the config with the strict Nextflow syntax parser when available.
+- Keep `BOWTIE2_BUILD` / `BWA_INDEX` at 16 vCPU / 64 GB / 24 h with unambiguous selectors: `label 'process_index'` (so they no longer inherit `process_high` 8 / 32 GB / 12 h) plus separate `withName: BOWTIE2_BUILD` and `withName: 'TTF_INDEX:BOWTIE2_BUILD'` (same for BWA) in both `conf/base.config` and last-included `conf/modules.config`. The failed production job still showed the 8 / 32 / 12 cap.
+
 ## 0.1.1 - 2026-11-28
 
 Raise `BOWTIE2_BUILD` and `BWA_INDEX` to 16 vCPU / 64 GB / 24 h (`withName` selectors, including `*:BOWTIE2_BUILD` and `*:BWA_INDEX`) so TreeTopFlow can route them to the large queue. Other processes remain `process_high` (8 / 32 GB / 12 h) or lower. `process.resourceLimits` (`--max_cpus` / `--max_memory` / `--max_time`) still scale requests; the test profile caps index builds at 2 vCPU / 4 GB / 1 h. BWA `-b` remains derived from `task.memory`.
