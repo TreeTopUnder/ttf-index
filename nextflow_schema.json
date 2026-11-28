@@ -102,22 +102,22 @@
                 },
                 "max_cpus": {
                     "type": "integer",
-                    "default": 8,
-                    "description": "Maximum number of CPUs that can be requested for any single job. Index builds use up to 8.",
+                    "default": 16,
+                    "description": "Maximum number of CPUs that can be requested for any single job. Index builds use up to 16.",
                     "fa_icon": "fas fa-microchip",
                     "hidden": true
                 },
                 "max_memory": {
                     "type": "string",
-                    "default": "32.GB",
-                    "description": "Maximum memory that can be requested for any single job. Index builds use up to 32 GB.",
+                    "default": "64.GB",
+                    "description": "Maximum memory that can be requested for any single job. Index builds use up to 64 GB.",
                     "fa_icon": "fas fa-memory",
                     "hidden": true
                 },
                 "max_time": {
                     "type": "string",
-                    "default": "12.h",
-                    "description": "Maximum time that can be requested for any single job. Index builds use up to 12 h.",
+                    "default": "24.h",
+                    "description": "Maximum time that can be requested for any single job. Index builds use up to 24 h.",
                     "fa_icon": "far fa-clock",
                     "hidden": true
                 },
