@@ -8,10 +8,6 @@ Version `0.1.3` builds Bowtie2 and/or BWA indexes for reference genomes and gene
 
 This is not a user-facing analysis pipeline. It prepares indexes that other pipelines consume. The first production target documented in the repository is the IGC human gut gene catalogue (about 9.9 million sequences, 7.44 Gb, Bowtie2 only). `bowtie2-build` auto-selects the large index (`*.bt2l`) when the reference is larger than 4 Gb.
 
-## Repository location
-
-The working repository is currently [sjoclaudi/ttf-index](https://github.com/sjoclaudi/ttf-index). A move to the TreeTopUnder GitHub organization is planned. A stub repository already exists at [TreeTopUnder/ttf-index](https://github.com/TreeTopUnder/ttf-index) and contains only a short README, so `nextflow run TreeTopUnder/ttf-index` would not run this pipeline until that move is complete. Use the `sjoclaudi/ttf-index` command below until then.
-
 ## What it does
 
 1. Stage each FASTA from the samplesheet (`s3://`, `https://`, or a local path), decompressing `.gz` when needed.
@@ -26,7 +22,7 @@ The working repository is currently [sjoclaudi/ttf-index](https://github.com/sjo
 ```csv
 sample,fasta
 IGC,s3://bucket/ref/IGC.fa.gz
-GRCh38,https://example.com/GRCh38.fna
+GRCh38,https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz
 ```
 
 - `sample` matches `^[A-Za-z0-9._-]{1,100}$`.
@@ -36,7 +32,7 @@ GRCh38,https://example.com/GRCh38.fna
 Local shortcut when `--input` is absent (writes `outdir/pipeline_info/input_samplesheet.csv`):
 
 ```bash
-nextflow run sjoclaudi/ttf-index -r v0.1.3 \
+nextflow run TreeTopUnder/ttf-index -r v0.1.3 \
   --fasta tests/data/tiny.fa.gz \
   --id tiny \
   --outdir results \
@@ -69,17 +65,6 @@ outdir/
 
 ## Quick start
 
-Until the repository lives under TreeTopUnder, run it from the current location:
-
-```bash
-nextflow run sjoclaudi/ttf-index -r v0.1.3 \
-  --input samplesheet.csv \
-  --outdir results \
-  -profile docker
-```
-
-Once the move is complete, the same command with `TreeTopUnder/ttf-index` is the intended form:
-
 ```bash
 nextflow run TreeTopUnder/ttf-index -r v0.1.3 \
   --input samplesheet.csv \
@@ -90,7 +75,7 @@ nextflow run TreeTopUnder/ttf-index -r v0.1.3 \
 For IGC, run Bowtie2 only:
 
 ```bash
-nextflow run sjoclaudi/ttf-index -r v0.1.3 \
+nextflow run TreeTopUnder/ttf-index -r v0.1.3 \
   --input samplesheet.csv \
   --outdir s3://bucket/indexes \
   --aligners bowtie2 \
@@ -102,7 +87,7 @@ nextflow run sjoclaudi/ttf-index -r v0.1.3 \
 AWS Batch (TreeTopFlow controllers pass the worker config with `-c`; do not require `--aws_queue`):
 
 ```bash
-nextflow run sjoclaudi/ttf-index -r v0.1.3 \
+nextflow run TreeTopUnder/ttf-index -r v0.1.3 \
   -profile awsbatch \
   -c /path/to/worker/awsbatch.config \
   -work-dir s3://bucket/work \
@@ -175,7 +160,7 @@ The MIT licence below covers this pipeline’s Nextflow workflow, configuration,
 | nf-core modules | vendored in `modules/nf-core` | MIT | |
 | Nextflow | required `>=23.10.0` | Apache-2.0 | |
 
-If you index the IGC catalogue, cite Li *et al.* 2014 (DOI above). Supporting data are deposited at GigaDB, https://doi.org/10.5524/100064. Confirm the catalogue’s reuse terms before redistributing a production index.
+If you index the IGC catalogue, cite Li *et al.* 2014 (DOI above). Supporting data are deposited at GigaDB, https://doi.org/10.5524/100064 (dataset page: https://gigadb.org/dataset/100064). Confirm the catalogue’s reuse terms before redistributing a production index.
 
 Users are responsible for complying with the licences of the tools and data they run.
 
