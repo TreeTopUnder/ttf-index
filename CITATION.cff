@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: "If you use this pipeline, please cite it and the core tools listed in the README."
+type: software
+title: ttf-index
+abstract: "Lean Nextflow pipeline that builds Bowtie2 and/or BWA indexes for TreeTopFlow administrators. Research use only. Not for clinical or diagnostic use."
+authors:
+  - name: "TreeTopUnder"
+    website: "https://treetopunder.com"
+repository-code: "https://github.com/TreeTopUnder/ttf-index"
+url: "https://treetopunder.com"
+license: MIT
+version: "0.1.3"
+date-released: "2026-11-28"
+keywords:
+  - Bowtie2
+  - BWA
+  - reference index
+  - Nextflow
+  - TreeTopFlow
+  - TreeTopUnder
+references:
+  - type: article
+    title: "Fast gapped-read alignment with Bowtie 2"
+    authors:
+      - family-names: Langmead
+        given-names: Ben
+      - family-names: Salzberg
+        given-names: Steven L.
+    year: 2012
+    journal: "Nature Methods"
+    volume: "9"
+    start: 357
+    end: 359
+    doi: "10.1038/nmeth.1923"
+  - type: article
+    title: "Fast and accurate short read alignment with Burrows-Wheeler transform"
+    authors:
+      - family-names: Li
+        given-names: Heng
+      - family-names: Durbin
+        given-names: Richard
+    year: 2009
+    journal: "Bioinformatics"
+    volume: "25"
+    start: 1754
+    end: 1760
+    doi: "10.1093/bioinformatics/btp324"
